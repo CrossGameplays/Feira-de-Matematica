@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estimativa do tempo gasto pelos alunos</title>
+  <meta name="description" content="Gráfico em tempo real com QR code funcional para coleta de respostas dos alunos." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f7f3ea;
+      --paper: #fffdf8;
+      --ink: #1f1b18;
+      --muted: #6e655d;
+      --line: rgba(31, 27, 24, 0.12);
+      --accent: #bf5a36;
+      --accent-2: #376f5d;
+      --accent-3: #5448b8;
+      --shadow: 0 20px 60px rgba(31, 27, 24, 0.08);
+      --radius: 24px;
+      --max: 1280px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      margin: 0;
+      font-family: "Space Grotesk", sans-serif;
+      color: var(--ink);
+      background: radial-gradient(circle at 10% 10%, rgba(191, 90, 54, 0.08), transparent 28%),
+        radial-gradient(circle at 90% 20%, rgba(84, 72, 184, 0.08), transparent 25%),
+        radial-gradient(circle at 50% 90%, rgba(55, 111, 93, 0.1), transparent 30%),
+        linear-gradient(180deg, #faf6ef 0%, #f7f3ea 100%);
+      min-height: 100vh;
+    }
+
+    .container {
+      width: min(calc(100% - 32px), var(--max));
+      margin-inline: auto;
+    }
+
+    header {
+      padding: 20px 0 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      background: rgba(247, 243, 234, 0.78);
+      border-bottom: 1px solid rgba(31, 27, 24, 0.06);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: conic-gradient(from 180deg, var(--accent), var(--accent-2), var(--accent-3), var(--accent));
+      box-shadow: var(--shadow);
+      color: white;
+      font-weight: 700;
+      font-family: "Fraunces", serif;
+      font-size: 1.8rem;
+      line-height: 1;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a,
+    .btn {
+      text-decoration: none;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 12px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.55);
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .nav-links a:hover,
+    .btn:hover {
+      transform: translateY(-2px);
+      background: white;
+      border-color: rgba(31, 27, 24, 0.2);
+      box-shadow: 0 12px 30px rgba(31, 27, 24, 0.08);
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    .btn-primary:hover {
+      background: #000;
+      color: #fff;
+    }
+
+    main {
+      padding: 28px 0 56px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 28px;
+      align-items: stretch;
+      margin-top: 18px;
+    }
+
+    .hero-copy,
+    .hero-side,
+    .panel,
+    .form-wrap,
+    .table-wrap {
+      background: rgba(255, 253, 248, 0.75);
+      border: 1px solid rgba(31, 27, 24, 0.08);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .hero-copy {
+      padding: clamp(24px, 4vw, 50px);
+      position: relative;
+      overflow: hidden;
+      font-family: "Fraunces", serif;
+    }
+
+    h1,
+    h2,
+    h3 {
+      font-family: "Fraunces", serif;
+      line-height: 0.98;
+      margin: 0 0 14px;
+      letter-spacing: -0.03em;
+    }
+
+    h1 {
+      font-size: clamp(2.7rem, 7vw, 5.5rem);
+      max-width: 11ch;
+    }
+
+    .lead {
+      max-width: 60ch;
+      color: var(--muted);
+      font-size: clamp(1rem, 1.8vw, 1.12rem);
+      line-height: 1.65;
+      margin: 0;
+      font-family: "Space Grotesk", sans-serif;
+    }
+
+    .hero-side {
+      padding: 22px;
+      display: grid;
+      gap: 18px;
+      align-content: start;
+      font-family: "Space Grotesk", sans-serif;
+    }
+
+    .mini-stat {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 14px;
+      align-items: center;
+      padding: 14px 0;
+      border-bottom: 1px dashed rgba(31, 27, 24, 0.12);
+    }
+
+    .mini-stat:last-child {
+      border-bottom: none;
+    }
+
+    .mini-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 700;
+      font-family: "Fraunces", serif;
+      font-size: 1.4rem;
+      line-height: 1;
+    }
+
+    .i1 {
+      background: var(--accent);
+    }
+    .i2 {
+      background: var(--accent-3);
+    }
+    .i3 {
+      background: var(--accent-2);
+    }
+
+    .mini-stat strong {
+      display: block;
+      font-size: 1.3rem;
+      font-family: "Fraunces", serif;
+    }
+
+    .mini-stat span {
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-family: "Space Grotesk", sans-serif;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 28px;
+      margin-top: 28px;
+    }
+
+    .panel,
+    .form-wrap,
+    .table-wrap {
+      padding: clamp(18px, 3vw, 28px);
+      font-family: "Space Grotesk", sans-serif;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: end;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .chart-box {
+      position: relative;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.35)),
+        linear-gradient(90deg, rgba(31, 27, 24, 0.04) 1px, transparent 1px),
+        linear-gradient(rgba(31, 27, 24, 0.04) 1px, transparent 1px);
+      background-size: auto, 12.5% 100%, 100% 20%;
+      border: 1px solid rgba(31, 27, 24, 0.08);
+      border-radius: 22px;
+      padding: 18px;
+      min-height: 420px;
+      overflow: hidden;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: 360px;
+      display: block;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-family: "Space Grotesk", sans-serif;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+      font-family: "Space Grotesk", sans-serif;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      background: rgba(255, 255, 255, 0.48);
+    }
+
+    .metric strong {
+      font-size: clamp(1.1rem, 2vw, 1.65rem);
+      font-family: "Fraunces", serif;
+    }
+
+    .qr-box {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 18px;
+      align-items: center;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.35));
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .qr-frame {
+      background: white;
+      border-radius: 18px;
+      padding: 10px;
+      border: 1px solid rgba(31, 27, 24, 0.08);
+      box-shadow: 0 10px 24px rgba(31, 27, 24, 0.08);
+    }
+
+    .qr-frame img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .linkbox {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .linkbox input {
+      flex: 1 1 220px;
+      min-width: 0;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      padding: 12px 14px;
+      border-radius: 14px;
+      font: inherit;
+    }
+
+    form {
+      display: grid;
+      gap: 14px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    label {
+      font-weight: 700;
+      font-size: 0.95rem;
+      font-family: "Space Grotesk", sans-serif;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.86);
+      color: var(--ink);
+      padding: 14px 16px;
+      border-radius: 16px;
+      font: inherit;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    input:focus {
+      border-color: rgba(84, 72, 184, 0.45);
+      box-shadow: 0 0 0 4px rgba(84, 72, 184, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .range-meta {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-family: "Space Grotesk", sans-serif;
+    }
+
+    .inline-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .status {
+      min-height: 24px;
+      color: #2b8a5a;
+      font-weight: 700;
+      font-size: 0.95rem;
+      font-family: "Space Grotesk", sans-serif;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.95rem;
+      font-family: "Space Grotesk", sans-serif;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 14px 10px;
+      border-bottom: 1px dashed rgba(31, 27, 24, 0.12);
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    footer {
+      padding: 24px 0 48px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-family: "Space Grotesk", sans-serif;
+    }
+
+    @media (max-width: 1024px) {
+      .hero,
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .summary {
+        grid-template-columns: 1fr;
+      }
+      .qr-box {
+        grid-template-columns: 1fr;
+      }
+      .nav {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+      .chart-box {
+        min-height: 360px;
+        padding: 14px;
+      }
+      .chart-svg {
+        height: 300px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand" aria-label="Topo">
+        <div class="brand-mark">Σ</div>
+        <div><strong>Estimativa do tempo gasto pelos alunos</strong></div>
+      </a>
+      <nav class="nav-links" aria-label="Navegação">
+        <a href="#grafico">Gráfico</a>
+        <a href="#respostas">Responder</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="container hero">
+      <article class="hero-copy">
+        <h1>Estimativa do tempo gasto pelos alunos</h1>
+        <p class="lead">
+          Os alunos podem responder pelo formulário usando o QR code, e o gráfico mostra a média das respostas registradas.
+        </p>
+      </article>
+
+      <aside class="hero-side">
+        <div class="mini-stat">
+          <div class="mini-icon i1">A</div>
+          <div>
+            <strong id="avgAulasHero">0,0 h</strong>
+            <span>Aulas</span>
+          </div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-icon i2">R</div>
+          <div>
+            <strong id="avgRedesHero">0,0 h</strong>
+            <span>Redes sociais</span>
+          </div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-icon i3">S</div>
+          <div>
+            <strong id="avgSonoHero">0,0 h</strong>
+            <span>Sono</span>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="container layout" id="grafico">
+      <article class="panel">
+        <div class="panel-head">
+          <h2>Gráfico</h2>
+          <button class="btn" id="refreshBtn" type="button">Atualizar</button>
+        </div>
+
+        <div class="chart-box">
+          <svg class="chart-svg" viewBox="0 0 800 360" role="img" aria-label="Gráfico de barras">
+            <g id="yGrid"></g>
+            <g id="barsGroup"></g>
+            <g id="labelsGroup"></g>
+          </svg>
+        </div>
+
+        <div class="legend">
+          <div class="legend-item"><span class="swatch" style="background:var(--accent)"></span>Aulas</div>
+          <div class="legend-item"><span class="swatch" style="background:var(--accent-3)"></span>Redes sociais</div>
+          <div class="legend-item"><span class="swatch" style="background:var(--accent-2)"></span>Sono</div>
+        </div>
+
+        <div class="summary">
+          <div class="metric"><strong id="totalRespostas">0</strong></div>
+          <div class="metric"><strong id="mediaTotal">0,0 h</strong></div>
+          <div class="metric"><strong id="ultimaAtualizacao">--:--:--</strong></div>
+        </div>
+      </article>
+
+      <aside class="form-wrap" id="respostas">
+        <div class="qr-box">
+          <div class="qr-frame">
+            <img id="qrImage" alt="QR code do formulário" />
+          </div>
+          <div>
+            <h2>QR code</h2>
+            <div class="linkbox">
+              <input id="formLink" type="text" readonly value="" aria-label="Link do formulário" />
+              <button class="btn" id="copyLinkBtn" type="button">Copiar link</button>
+            </div>
+          </div>
+        </div>
+
+        <form id="surveyForm" novalidate>
+          <div class="field">
+            <label for="nome">Nome ou turma</label>
+            <input id="nome" name="nome" type="text" placeholder="Ex.: 2º Ano A" maxlength="40" />
+          </div>
+
+          <div class="field">
+            <label for="aulas">Horas em aulas</label>
+            <input id="aulas" name="aulas" type="number" min="0" max="24" step="0.5" required />
+            <div class="range-meta"><span>0</span><span>24 horas</span></div>
+          </div>
+
+          <div class="field">
+            <label for="redes">Horas em redes sociais</label>
+            <input id="redes" name="redes" type="number" min="0" max="24" step="0.5" required />
+            <div class="range-meta"><span>0</span><span>24 horas</span></div>
+          </div>
+
+          <div class="field">
+            <label for="sono">Horas de sono</label>
+            <input id="sono" name="sono" type="number" min="0" max="24" step="0.5" required />
+            <div class="range-meta"><span>0</span><span>24 horas</span></div>
+          </div>
+
+          <div class="inline-actions">
+            <button class="btn btn-primary" type="submit">Enviar resposta</button>
+            <button class="btn" type="button" id="clearBtn">Limpar dados</button>
+          </div>
+
+          <div class="status" id="statusMsg" aria-live="polite"></div>
+        </form>
+      </aside>
+    </section>
+
+    <section class="container table-wrap">
+      <h2>Respostas</h2>
+      <div style="overflow:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Nome/Turma</th>
+              <th>Aulas</th>
+              <th>Redes sociais</th>
+              <th>Sono</th>
+              <th>Data</th>
+            </tr>
+          </thead>
+          <tbody id="responsesBody">
+            <tr>
+              <td colspan="6" style="color:var(--muted);">Nenhuma resposta ainda.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      Painel para coleta e visualização de dados.
+    </div>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = "feira_matematica_respostas_v2";
+
+    const els = {
+      form: document.getElementById("surveyForm"),
+      nome: document.getElementById("nome"),
+      aulas: document.getElementById("aulas"),
+      redes: document.getElementById("redes"),
+      sono: document.getElementById("sono"),
+      status: document.getElementById("statusMsg"),
+      body: document.getElementById("responsesBody"),
+      totalRespostas: document.getElementById("totalRespostas"),
+      mediaTotal: document.getElementById("mediaTotal"),
+      ultimaAtualizacao: document.getElementById("ultimaAtualizacao"),
+      avgAulasHero: document.getElementById("avgAulasHero"),
+      avgRedesHero: document.getElementById("avgRedesHero"),
+      avgSonoHero: document.getElementById("avgSonoHero"),
+      barsGroup: document.getElementById("barsGroup"),
+      labelsGroup: document.getElementById("labelsGroup"),
+      yGrid: document.getElementById("yGrid"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      clearBtn: document.getElementById("clearBtn"),
+      formLink: document.getElementById("formLink"),
+      copyLinkBtn: document.getElementById("copyLinkBtn"),
+      qrImage: document.getElementById("qrImage")
+    };
+
+    function loadResponses() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveResponses(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function formatHour(value) {
+      return `${Number(value).toFixed(1).replace(".", ",")} h`;
+    }
+
+    function nowString() {
+      return new Date().toLocaleTimeString("pt-BR");
+    }
+
+    function average(list, key) {
+      if (!list.length) return 0;
+      return list.reduce((sum, item) => sum + Number(item[key] || 0), 0) / list.length;
+    }
+
+    function buildGrid() {
+      els.yGrid.innerHTML = "";
+      const maxY = 24;
+      const chartTop = 30;
+      const chartHeight = 270;
+      const left = 54;
+      const right = 760;
+
+      for (let i = 0; i <= 6; i++) {
+        const value = maxY - i * 4;
+        const y = chartTop + (i / 6) * chartHeight;
+
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", left);
+        line.setAttribute("x2", right);
+        line.setAttribute("y1", y);
+        line.setAttribute("y2", y);
+        line.setAttribute("stroke", "rgba(31,27,24,.10)");
+        line.setAttribute("stroke-dasharray", "4 6");
+        els.yGrid.appendChild(line);
+
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", 18);
+        label.setAttribute("y", y + 5);
+        label.setAttribute("fill", "rgba(31,27,24,.55)");
+        label.setAttribute("font-size", "13");
+        label.textContent = value;
+        els.yGrid.appendChild(label);
+      }
+    }
+
+    function roundedRectPath(x, y, width, height, r) {
+      const radius = Math.min(r, width / 2, height / 2);
+      return `
+        M ${x + radius} ${y}
+        H ${x + width - radius}
+        Q ${x + width} ${y} ${x + width} ${y + radius}
+        V ${y + height}
+        H ${x}
+        V ${y + radius}
+        Q ${x} ${y} ${x + radius} ${y}
+        Z
+      `;
+    }
+
+    function renderChart(data) {
+      buildGrid();
+      els.barsGroup.innerHTML = "";
+      els.labelsGroup.innerHTML = "";
+
+      const avgs = [
+        { label: "Aulas", value: average(data, "aulas"), color: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() },
+        { label: "Redes", value: average(data, "redes"), color: getComputedStyle(document.documentElement).getPropertyValue("--accent-3").trim() },
+        { label: "Sono", value: average(data, "sono"), color: getComputedStyle(document.documentElement).getPropertyValue("--accent-2").trim() }
+      ];
+
+      const maxY = 24;
+      const chartTop = 30;
+      const chartHeight = 270;
+      const baseY = chartTop + chartHeight;
+      const barWidth = 120;
+      const positions = [120, 340, 560];
+
+      avgs.forEach((item, index) => {
+        const height = Math.max(4, (item.value / maxY) * chartHeight);
+        const x = positions[index];
+        const y = baseY - height;
+
+        const shadow = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        shadow.setAttribute("x", x + 6);
+        shadow.setAttribute("y", y + 8);
+        shadow.setAttribute("width", barWidth);
+        shadow.setAttribute("height", height);
+        shadow.setAttribute("rx", 24);
+        shadow.setAttribute("fill", "rgba(31,27,24,.08)");
+        els.barsGroup.appendChild(shadow);
+
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", roundedRectPath(x, y, barWidth, height, 24));
+        path.setAttribute("fill", item.color);
+        els.barsGroup.appendChild(path);
+
+        const val = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        val.setAttribute("x", x + barWidth / 2);
+        val.setAttribute("y", y - 12);
+        val.setAttribute("text-anchor", "middle");
+        val.setAttribute("fill", "rgba(31,27,24,.9)");
+        val.setAttribute("font-size", "22");
+        val.setAttribute("font-weight", "700");
+        val.textContent = Number(item.value).toFixed(1).replace(".", ",") + "h";
+        els.labelsGroup.appendChild(val);
+
+        const lab = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        lab.setAttribute("x", x + barWidth / 2);
+        lab.setAttribute("y", 334);
+        lab.setAttribute("text-anchor", "middle");
+        lab.setAttribute("fill", "rgba(31,27,24,.72)");
+        lab.setAttribute("font-size", "17");
+        lab.setAttribute("font-weight", "700");
+        lab.textContent = item.label;
+        els.labelsGroup.appendChild(lab);
+      });
+
+      els.avgAulasHero.textContent = formatHour(avgs[0].value);
+      els.avgRedesHero.textContent = formatHour(avgs[1].value);
+      els.avgSonoHero.textContent = formatHour(avgs[2].value);
+      els.totalRespostas.textContent = String(data.length);
+      const mediaGeral = (avgs[0].value + avgs[1].value + avgs[2].value) / 3;
+      els.mediaTotal.textContent = formatHour(mediaGeral);
+      els.ultimaAtualizacao.textContent = nowString();
+    }
+
+    function renderTable(data) {
+      if (!data.length) {
+        els.body.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">Nenhuma resposta ainda.</td></tr>`;
+        return;
+      }
+
+      els.body.innerHTML = data
+        .slice()
+        .reverse()
+        .map(
+          (item, idx) => `
+        <tr>
+          <td>${data.length - idx}</td>
+          <td>${escapeHtml(item.nome || "Anônimo")}</td>
+          <td>${formatHour(item.aulas)}</td>
+          <td>${formatHour(item.redes)}</td>
+          <td>${formatHour(item.sono)}</td>
+          <td>${new Date(item.createdAt).toLocaleString("pt-BR")}</td>
+        </tr>
+      `
+        )
+        .join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function refreshAll() {
+      const data = loadResponses();
+      renderChart(data);
+      renderTable(data);
+    }
+
+    function validateHours(v) {
+      const n = Number(v);
+      return !isNaN(n) && n >= 0 && n <= 24;
+    }
+
+    els.form.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const nome = els.nome.value.trim();
+      const aulas = Number(els.aulas.value);
+      const redes = Number(els.redes.value);
+      const sono = Number(els.sono.value);
+
+      if (![aulas, redes, sono].every(validateHours)) {
+        els.status.textContent = "Preencha as horas com valores entre 0 e 24.";
+        els.status.style.color = "#d97706";
+        return;
+      }
+
+      const data = loadResponses();
+      data.push({
+        nome: nome || "Anônimo",
+        aulas,
+        redes,
+        sono,
+        createdAt: new Date().toISOString(),
+      });
+      saveResponses(data);
+
+      els.form.reset();
+      els.status.textContent = "Resposta enviada com sucesso.";
+      els.status.style.color = "#2b8a5a";
+      refreshAll();
+    });
+
+    els.clearBtn.addEventListener("click", () => {
+      if (!confirm("Deseja apagar todas as respostas salvas neste navegador?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      els.status.textContent = "Dados apagados.";
+      els.status.style.color = "#d97706";
+      refreshAll();
+    });
+
+    els.refreshBtn.addEventListener("click", refreshAll);
+
+    window.addEventListener("storage", (event) => {
+      if (event.key === STORAGE_KEY) refreshAll();
+    });
+
+    function setupRealQRCode() {
+      // Garante que o link seja a URL base da página, com protocolo e caminho, sem query ou fragmentos extras
+      const loc = window.location;
+      const baseUrl = loc.protocol + "//" + loc.host + loc.pathname;
+      const url = baseUrl + "#respostas";
+      els.formLink.value = url;
+
+      const qrApi = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" + encodeURIComponent(url);
+      els.qrImage.src = qrApi;
+    }
+
+    els.copyLinkBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(els.formLink.value);
+        els.copyLinkBtn.textContent = "Copiado!";
+        setTimeout(() => (els.copyLinkBtn.textContent = "Copiar link"), 1500);
+      } catch {
+        els.copyLinkBtn.textContent = "Falhou";
+        setTimeout(() => (els.copyLinkBtn.textContent = "Copiar link"), 1500);
+      }
+    });
+
+    setupRealQRCode();
+    refreshAll();
+  </script>
+</body>
+</html>
